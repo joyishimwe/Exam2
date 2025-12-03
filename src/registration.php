@@ -1,4 +1,3 @@
-
 <?php
 // registration.php
 session_start();
