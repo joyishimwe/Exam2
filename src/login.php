@@ -1,68 +1,37 @@
-
 <?php
-// login.php
-session_start();
+session_start(); // MUST be first line
 
-$db_host = '25rp18841_db';
-$db_user = 'root';
-$db_pass = 'rootpassword';
-$db_name = '25rp18841_shareride_db';
+if(isset($_POST['login'])){
+    $conn = new mysqli("25rp18841_db", "root", "rootpassword", "25rp18841_shareride_db");
 
-$conn = new mysqli($db_host, $db_user, $db_pass, $db_name);
-if ($conn->connect_error) {
-    die("DB connection failed: " . $conn->connect_error);
-}
+    $email = $_POST['email'];
+    $password = $_POST['password'];
 
-$errors = [];
+    $result = $conn->query("SELECT * FROM tbl_users WHERE user_email='$email'");
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $email = trim($_POST['email'] ?? '');
-    $password = $_POST['password'] ?? '';
-
-    if (!$email || !$password) {
-        $errors[] = "Please enter both email and password.";
-    } else {
-        $stmt = $conn->prepare("SELECT user_id, user_password, user_firstname FROM tbl_users WHERE user_email = ?");
-        $stmt->bind_param("s", $email);
-        $stmt->execute();
-        $stmt->store_result();
-        if ($stmt->num_rows === 1) {
-            $stmt->bind_result($user_id, $hash, $firstname);
-            $stmt->fetch();
-            if (password_verify($password, $hash)) {
-                $_SESSION['user_id'] = $user_id;
-                $_SESSION['user_firstname'] = $firstname;
-                header("Location: dashboard.php");
-                exit;
-            } else {
-                $errors[] = "Invalid credentials.";
-            }
+    if($result->num_rows > 0){
+        $row = $result->fetch_assoc();
+        if(password_verify($password, $row['user_password'])){
+            $_SESSION['user_id'] = $row['user_id'];  // example
+            echo "Login successful!";
         } else {
-            $errors[] = "Invalid credentials.";
+            echo "Wrong password!";
         }
-        $stmt->close();
+    } else {
+        echo "Email not found!";
     }
 }
 ?>
-
-<!doctype html>
+<!DOCTYPE html>
 <html>
 <head>
-  <meta charset="utf-8">
-  <title>Login - ShareRide</title>
+    <title>Login</title>
 </head>
 <body>
-  <h1>Login</h1>
-  <?php if ($errors): ?>
-    <div style="color:red;">
-      <ul><?php foreach($errors as $e) echo "<li>" . htmlspecialchars($e) . "</li>"; ?></ul>
-    </div>
-  <?php endif; ?>
-  <form method="post" action="">
-    <label>Email: <input type="email" name="email" required></label><br>
-    <label>Password: <input type="password" name="password" required></label><br>
-    <button type="submit">Login</button>
-  </form>
-  <p><a href="index.php">Back</a></p>
+<form method="POST">
+    <input type="email" name="email" placeholder="Email"><br>
+    <input type="password" name="password" placeholder="Password"><br>
+    <button name="login">Login</button>
+</form>
 </body>
 </html>
